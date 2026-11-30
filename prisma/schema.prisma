@@ -1,0 +1,355 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. Profiles
+model Profile {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  username     String   @unique
+  avatarUrl    String?
+  bio          String?
+  role         String   @default("USER") // "USER" | "MODERATOR" | "ADMIN"
+  passwordHash String?
+  githubUrl    String?
+  twitterUrl   String?
+  websiteUrl   String?
+  isSuspended  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  submissions         Submission[]
+  reviews             Review[]
+  bookmarks           Bookmark[]
+  collections         Collection[]
+  reports             Report[]
+  verificationRecords VerificationRecord[]
+  moderationLogs      ModerationLog[]
+  notifications       Notification[]
+  submittedResources  Resource[]           @relation("SubmittedResources")
+
+  @@index([role])
+}
+
+// 2. Categories
+model Category {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  slug         String        @unique
+  description  String?
+  icon         String?       // e.g. "Code", "Brain", "Palette", "Terminal", "FolderGit2", etc.
+  color        String?       // Tailwind color or hex
+  displayOrder Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  subcategories Subcategory[]
+  resources     Resource[]
+
+  @@index([slug])
+}
+
+// 3. Subcategories
+model Subcategory {
+  id          String     @id @default(uuid())
+  categoryId  String
+  name        String
+  slug        String
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  resources   Resource[]
+
+  @@unique([categoryId, slug])
+  @@index([slug])
+}
+
+// 4. Tags
+model Tag {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  slug      String        @unique
+  createdAt DateTime      @default(now())
+
+  resources ResourceTag[]
+
+  @@index([slug])
+}
+
+// 5. Resources
+model Resource {
+  id                 String    @id @default(uuid())
+  title              String
+  slug               String    @unique
+  shortDescription   String
+  description        String
+  url                String
+  logoUrl            String?
+  thumbnailUrl       String?
+  categoryId         String
+  subcategoryId      String?
+  pricing            String    @default("FREE") // "FREE" | "FREEMIUM" | "FREE_TRIAL" | "PAID"
+  skillLevel         String    @default("ALL_LEVELS") // "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS"
+  resourceType       String    @default("TOOL") // "COURSE" | "SOFTWARE" | "API" | "TEMPLATE" | "DATASET" | "TOOL" | "DOCUMENTATION" | "EBOOK"
+  platforms          String?   // "Web, Mac, Windows, Linux, iOS, Android"
+  isOpenSource       Boolean   @default(false)
+  githubUrl          String?
+  noSignupRequired   Boolean   @default(false)
+  isOfflineAvailable Boolean   @default(false)
+  hasCertification   Boolean   @default(false)
+  
+  // Verification
+  verificationStatus String    @default("VERIFIED") // "VERIFIED" | "COMMUNITY_RECOMMENDED" | "RECENTLY_CHECKED" | "PENDING" | "REPORTED_ISSUE"
+  verificationMethod String?   // "MANUAL_REVIEW" | "AUTOMATED_AND_VERIFIED"
+  lastVerifiedAt     DateTime?
+  
+  // Flags & Stats
+  isFeatured         Boolean   @default(false)
+  isTrending         Boolean   @default(false)
+  isEditorsPick      Boolean   @default(false)
+  averageRating      Float     @default(0.0)
+  totalReviews       Int       @default(0)
+  bookmarkCount      Int       @default(0)
+  viewsCount         Int       @default(0)
+  status             String    @default("APPROVED") // "APPROVED" | "PENDING" | "REJECTED" | "ARCHIVED"
+  
+  submittedById      String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  category            Category               @relation(fields: [categoryId], references: [id])
+  subcategory         Subcategory?           @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  submittedBy         Profile?               @relation("SubmittedResources", fields: [submittedById], references: [id], onDelete: SetNull)
+  resourceTags        ResourceTag[]
+  reviews             Review[]
+  bookmarks           Bookmark[]
+  collectionResources CollectionResource[]
+  reports             Report[]
+  verificationRecords VerificationRecord[]
+  healthChecks        ResourceHealthCheck[]
+  submissions         Submission[]
+
+  @@index([categoryId])
+  @@index([pricing])
+  @@index([resourceType])
+  @@index([skillLevel])
+  @@index([verificationStatus])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([isTrending])
+}
+
+// 6. Resource Tags
+model ResourceTag {
+  id         String   @id @default(uuid())
+  resourceId String
+  tagId      String
+
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, tagId])
+}
+
+// 7. Submissions
+model Submission {
+  id               String    @id @default(uuid())
+  userId           String
+  resourceId       String?
+  name             String
+  url              String
+  shortDescription String
+  description      String
+  categoryId       String
+  subcategoryId    String?
+  tags             String    // comma-separated tags
+  pricing          String    @default("FREE")
+  skillLevel       String    @default("ALL_LEVELS")
+  resourceType     String    @default("TOOL")
+  logoUrl          String?
+  whyUseThis       String
+  supportingDoc    String?
+  status           String    @default("PENDING") // "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED" | "NEEDS_CHANGES"
+  moderatorNotes   String?
+  rejectionReason  String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user             Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource         Resource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// 8. Reviews
+model Review {
+  id             String   @id @default(uuid())
+  resourceId     String
+  userId         String
+  rating         Int      // 1 to 5
+  title          String?
+  reviewText     String
+  pros           String?
+  cons           String?
+  useCase        String?
+  isHelpfulCount Int      @default(0)
+  status         String   @default("ACTIVE") // "ACTIVE" | "HIDDEN" | "REPORTED"
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user           Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, userId]) // Exactly one review per user per resource
+  @@index([resourceId])
+  @@index([userId])
+}
+
+// 9. Bookmarks
+model Bookmark {
+  id         String   @id @default(uuid())
+  userId     String
+  resourceId String
+  createdAt  DateTime @default(now())
+
+  user       Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@index([userId])
+}
+
+// 10. Collections
+model Collection {
+  id             String               @id @default(uuid())
+  userId         String
+  name           String
+  slug           String
+  description    String?
+  isPublic       Boolean              @default(true)
+  followersCount Int                  @default(0)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  user           Profile              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources      CollectionResource[]
+
+  @@unique([userId, slug])
+  @@index([userId])
+  @@index([isPublic])
+}
+
+// 11. Collection Resources
+model CollectionResource {
+  id           String     @id @default(uuid())
+  collectionId String
+  resourceId   String
+  note         String?
+  addedAt      DateTime   @default(now())
+
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  resource     Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, resourceId])
+}
+
+// 12. Reports
+model Report {
+  id           String    @id @default(uuid())
+  resourceId   String
+  userId       String?
+  reason       String    // "BROKEN_LINK" | "MISLEADING_INFO" | "PAID_NOT_FREE" | "ABUSIVE_CONTENT" | "OTHER"
+  details      String
+  status       String    @default("OPEN") // "OPEN" | "REVIEWED" | "RESOLVED" | "DISMISSED"
+  adminNotes   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  resource     Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user         Profile?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([resourceId])
+  @@index([status])
+}
+
+// 13. Verification Records
+model VerificationRecord {
+  id                String   @id @default(uuid())
+  resourceId        String
+  verifiedById      String
+  verificationDate  DateTime @default(now())
+  method            String   // "MANUAL_REVIEW" | "AUTOMATED_AND_MANUAL_AUDIT"
+  notes             String
+  isUrlAccessible   Boolean  @default(true)
+  isPricingAccurate Boolean  @default(true)
+  isMaintained      Boolean  @default(true)
+  badgeAwarded      String   // "VERIFIED" | "COMMUNITY_RECOMMENDED"
+
+  resource          Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  verifiedBy        Profile  @relation(fields: [verifiedById], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+}
+
+// 14. Resource Health Checks
+model ResourceHealthCheck {
+  id             String   @id @default(uuid())
+  resourceId     String
+  httpStatus     Int?
+  isAccessible   Boolean
+  responseTimeMs Int?
+  redirectUrl    String?
+  errorMessage   String?
+  checkedAt      DateTime @default(now())
+
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+  @@index([checkedAt])
+}
+
+// 15. Notifications
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  type      String   @default("SYSTEM") // "SUBMISSION_APPROVED" | "SUBMISSION_REJECTED" | "NEW_REVIEW" | "SYSTEM"
+  createdAt DateTime @default(now())
+
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+// 16. Moderation Logs
+model ModerationLog {
+  id          String   @id @default(uuid())
+  moderatorId String
+  action      String   // "APPROVE_SUBMISSION" | "REJECT_SUBMISSION" | "EDIT_RESOURCE" | "DELETE_RESOURCE" | "RESOLVE_REPORT" | "HIDE_REVIEW" | "SUSPEND_USER"
+  targetType  String   // "RESOURCE" | "SUBMISSION" | "REVIEW" | "REPORT" | "USER"
+  targetId    String
+  details     String?
+  createdAt   DateTime @default(now())
+
+  moderator   Profile  @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+
+  @@index([moderatorId])
+  @@index([createdAt])
+}
