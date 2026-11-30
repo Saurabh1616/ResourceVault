@@ -2,6 +2,12 @@
 > **"Discover. Learn. Build. For Free."**
 > The Ultimate Free Learning & Digital Resources Directory.
 
+[![Vercel Deployment](https://img.shields.io/badge/Vercel-Live%20Demo-black?style=for-the-badge&logo=vercel)](https://resource-vault-zeta.vercel.app)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Saurabh1616%2FResourceVault-blue?style=for-the-badge&logo=github)](https://github.com/Saurabh1616/ResourceVault)
+
+- 🚀 **Live Production Application:** [https://resource-vault-zeta.vercel.app](https://resource-vault-zeta.vercel.app)
+- 🐙 **GitHub Repository:** [https://github.com/Saurabh1616/ResourceVault](https://github.com/Saurabh1616/ResourceVault)
+
 ResourceVault is a community-powered platform where students, developers, designers, freelancers, and tech professionals discover, submit, review, rate, and share high-quality free digital resources.
 
 ---
@@ -16,15 +22,31 @@ ResourceVault is a community-powered platform where students, developers, design
 
 ---
 
-## 🚀 Demo Accounts & 1-Click Fast Switch
+## 🚀 Realistic Authentication & Multi-Role Access
 
-For testing and demonstration, ResourceVault includes pre-seeded profiles and a **1-Click Demo Login bar** on `/login`:
+ResourceVault includes production-grade authentication with 4 ways to access and test:
 
+### 1. ⚡ 1-Click Fast Switch (Instant Demo Access)
+On `/login`, click any of the preset role pills to log in immediately:
+- **👑 Admin Button:** Instantly logs in as Platform Administrator.
+- **🛡️ Moderator Button:** Instantly logs in as Community Moderator.
+- **👤 Demo User Button:** Instantly logs in as Active Contributor.
+
+### 2. 🔑 Pre-Seeded Credentials (Email & Password)
 | Role | Email | Password | Username | Capabilities |
 | :--- | :--- | :--- | :--- | :--- |
 | **👑 Admin** | `admin@resourcevault.io` | `admin123` | `@admin` | Full control: Moderation queue, user roles, edit/delete resources, system logs |
-| **🛡️ Moderator** | `moderator@resourcevault.io` | `mod123` | `@sarahc` | Review submissions, approve/reject, run link health checks, resolve reports |
+| **🛡️ Moderator** | `moderator@resourcevault.io` | `demo123` | `@sarahc` | Review submissions, approve/reject, run link health checks, resolve reports |
 | **👤 Demo User** | `demo@resourcevault.io` | `demo123` | `@marcus_dev` | Submit resources, save bookmarks, create custom collections, write reviews |
+
+### 3. 🌐 Social Authentication (Google & GitHub)
+Click **"Continue with Google"** or **"Continue with GitHub"** on `/login` or `/signup`. A realistic modal allows:
+- Selecting simulated pre-configured accounts (e.g. *Saurabh Sharma*, *Sarah Jenkins*, *Elena Rostova*).
+- Entering your own custom name & email address with automated Dicebear/Unsplash avatar generation.
+
+### 4. 📝 Real User Registration & Password Recovery
+- **Sign Up (`/signup`):** Register any new email, username, and password. Accounts are instantly stored with bcrypt password hashing.
+- **Password Reset (`/forgot-password` & `/reset-password`):** Request secure single-use reset tokens to recover or reset passwords.
 
 ---
 
